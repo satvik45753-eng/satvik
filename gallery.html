@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<!-- Default theme ko light-mode par set karein -->
+<html lang="en" class="light-mode">
+<head>
+    <meta charset="UTF-8">
+    <!-- Responsive Meta Tag - Sabhi devices ke liye zaroori -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gallery - Satvik Kashyap</title>
+    
+    <!-- Google Fonts (Inter) - Professional look ke liye -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome (Icons ke liye) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <!-- Firebase 8.x.x (Legacy) - Local files ke saath behtar kaam karta hai -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <!-- === CSS STYLES START HERE === -->
+    <style>
+        /* --- 1. CSS Variables (Theme Colors) --- */
+        :root {
+            /* Light Mode (Default) */
+            --bg-gradient: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
+            --text-primary: #1a1a1a;
+            --text-secondary: #555;
+            --card-bg: #ffffff;
+            --header-bg: rgba(255, 255, 255, 0.85); /* Frosted glass effect */
+            --primary-color: #007bff; /* Professional Blue */
+            --primary-hover: #0056b3;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            --icon-color: #444;
+        }
+
+        .dark-mode {
+            /* Dark Mode */
+            --bg-gradient: linear-gradient(120deg, #121212 0%, #1d1d1d 100%);
+            --text-primary: #f5f5f5;
+            --text-secondary: #aaa;
+            --card-bg: #2a2a2a;
+            --header-bg: rgba(26, 26, 26, 0.85); /* Dark frosted glass */
+            --primary-color: #00aaff; /* Brighter blue for dark mode */
+            --primary-hover: #0088cc;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            --icon-color: #f5f5f5;
+        }
+
+        /* --- 2. Global Styles --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex-grow: 1; /* Footer ko neeche push karta hai */
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        section {
+            padding: 60px 0;
+        }
+
+        h1, h2, h3 {
+            font-weight: 700;
+        }
+
+        h2 {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--text-primary);
+        }
+
+        p {
+            color: var(--text-secondary);
+        }
+
+        /* --- 3. Header / Navigation Bar --- */
+        header {
+            background-color: var(--header-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+
+        .navbar .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+        }
+
+        .nav-links li {
+            margin-left: 30px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            padding: 5px 0;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--text-primary);
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-switcher {
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--icon-color);
+            margin-left: 20px;
+            transition: transform 0.3s ease;
+        }
+        .theme-switcher:hover {
+            transform: scale(1.1) rotate(15deg);
+        }
+
+        .hamburger {
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: var(--icon-color);
+            display: none; /* Desktop par hidden */
+            margin-left: 15px;
+        }
+        
+        /* --- 4. Page-Specific Styles (Gallery) --- */
+        .page-intro {
+            text-align: center;
+            max-width: 700px;
+            margin: -20px auto 40px auto; /* Heading ke neeche pull karein */
+            font-size: 1.1rem;
+        }
+        
+        #gallery-grid {
+            display: grid;
+            /* Responsive grid */
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .gallery-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden; /* Image ko card ke andar rakhein */
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .dark-mode .gallery-item:hover {
+             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .gallery-item a {
+            display: block;
+            text-decoration: none;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            /* 16:9 Aspect Ratio */
+            aspect-ratio: 16 / 9;
+            object-fit: cover; /* Image ko crop karega, stretch nahi */
+            display: block;
+            border-bottom: 1px solid var(--header-bg); /* Subtle separator */
+        }
+        
+        .dark-mode .gallery-item img {
+            border-bottom: 1px solid var(--border-color-dark);
+        }
+
+        .gallery-item p {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            padding: 15px 20px;
+            text-align: center;
+        }
+        
+        /* Loader style */
+        #gallery-loader {
+            font-size: 1.1rem;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+
+        /* --- 5. Footer --- */
+        footer {
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px 0;
+            margin-top: 60px; /* Space from content */
+            border-top: 1px solid var(--header-bg); /* Subtle separator */
+        }
+
+        .social-links a {
+            font-size: 1.6rem;
+            color: var(--text-secondary);
+            margin: 0 15px;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        .social-links a:hover {
+            color: var(--primary-color);
+            transform: translateY(-3px);
+        }
+
+        footer p {
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        /* --- 6. Responsive (Mobile) Design --- */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; /* Mobile par links hide karein */
+                position: absolute;
+                top: 70px; /* Header ke neeche */
+                left: 0;
+                width: 100%;
+                background-color: var(--header-bg);
+                flex-direction: column;
+                text-align: center;
+                padding: 10px 0;
+                box-shadow: 0 10px 10px rgba(0,0,0,0.05);
+                z-index: 999;
+            }
+            
+            /* JS se active class toggle hogi */
+            .nav-links.active {
+                display: flex; 
+            }
+
+            .nav-links li {
+                margin: 15px 0;
+            }
+
+            .hamburger {
+                display: block; /* Mobile par hamburger dikhaye */
+            }
+            
+            h2 {
+                font-size: 2rem;
+            }
+        }
+        
+        @media (max-width: 320px) {
+            /* Chhote screens ke liye 1 column */
+            #gallery-grid {
+                 grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
+    <!-- === CSS STYLES END HERE === -->
+</head>
+<body>
+
+    <!-- Header / Navigation Bar -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <!-- Logo -->
+                <a href="index.html" class="logo">Satvik.</a>
+                
+                <!-- Navigation Links -->
+                <ul class="nav-links" id="nav-links-menu">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="course.html">Courses</a></li> 
+                    <li><a href="gallery.html" class="active">Gallery</a></li> <!-- Active link change karein -->
+                    <li><a href="blog.html">Blog</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                </ul>
+
+                <!-- Right Side: Theme Toggle & Hamburger -->
+                <div class="nav-right">
+                    <!-- Theme Toggle Button -->
+                    <div class="theme-switcher">
+                        <!-- Icon JS se control hoga (default sun) -->
+                        <i class="fas fa-sun" id="theme-toggle"></i>
+                    </div>
+                    <!-- Hamburger Menu Button -->
+                    <div class="hamburger" id="hamburger-menu">
+                        <i class="fas fa-bars"></i>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+        
+        <!-- Gallery Section -->
+        <section class="container">
+            <h2>My Gallery</h2>
+            <p class="page-intro">
+                A collection of my work, projects, and moments. 
+                This gallery is loaded live from the database managed in the admin panel.
+            </p>
+            
+            <!-- Dynamic list -->
+            <div id="gallery-grid">
+                <!-- Loader -->
+                <p id="gallery-loader">Loading images...</p>
+                
+                <!-- 
+                Sample HTML (JS se generate hoga)
+                <div class="gallery-item">
+                    <a href="[clickUrl]" target="_blank">
+                        <img src="[imageUrl]" alt="[title]">
+                        <p>[title]</p>
+                    </a>
+                </div>
+                -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Section -->
+    <footer>
+        <div class="container">
+            <!-- Social Media Links (Dynamic) -->
+            <div class="social-links" id="footer-social-links">
+                <!-- Links JS se load honge -->
+                <a href="#" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="#" target="_blank" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                <a href="#" aria-label="Email"><i class="fas fa-envelope"></i></a>
+                <a href="#" aria-label="Phone"><i class="fas fa-phone"></i></a>
+            </div>
+            <!-- Copyright Text -->
+            <p>&copy; 2025 Satvik Kashyap. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- === JAVASCRIPT LOGIC START HERE === -->
+    <script>
+        // --- 1. Theme Toggler & Mobile Nav ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const themeToggle = document.getElementById('theme-toggle');
+            // 'document.documentElement' (<html>) par class lagayein taaki :root variables kaam karein
+            const body = document.documentElement; 
+            const hamburger = document.getElementById('hamburger-menu');
+            const navLinks = document.getElementById('nav-links-menu');
+
+            // Saved theme check karein
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                body.classList.remove('light-mode');
+                themeToggle.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                body.classList.add('light-mode');
+                body.classList.remove('dark-mode');
+                themeToggle.classList.replace('fa-moon', 'fa-sun');
+            }
+
+            // Theme toggle button click
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                body.classList.toggle('light-mode');
+                
+                const isDarkMode = body.classList.contains('dark-mode');
+                if (isDarkMode) {
+                    themeToggle.classList.replace('fa-sun', 'fa-moon');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    themeToggle.classList.replace('fa-moon', 'fa-sun');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+
+            // Hamburger menu click
+            hamburger.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+                // Icon ko bars se 'X' (times) mein badlein
+                const icon = hamburger.querySelector('i');
+                if (navLinks.classList.contains('active')) {
+                    icon.classList.replace('fa-bars', 'fa-times');
+                } else {
+                    icon.classList.replace('fa-times', 'fa-bars');
+                }
+            });
+        });
+
+        // --- 2. Firebase Connection & Data Loading ---
+        
+        // Aapka Firebase config object
+        const firebaseConfig = {
+          apiKey: "AIzaSyBDQ-FuK3e3csRZ8V_zkfQ6v5VyMRPbWEs",
+          authDomain: "personal-portfolio-d983c.firebaseapp.com",
+          projectId: "personal-portfolio-d983c",
+          storageBucket: "personal-portfolio-d983c.firebasestorage.app",
+          messagingSenderId: "784624011201",
+          appId: "1:784624011201:web:c1d36eaa340e866a29d140",
+          measurementId: "G-DC08YR5KQQ"
+        };
+
+        try {
+            // Firebase Initialize karein
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
+
+            // --- 3a. Dynamic Footer Links (Same as index.html) ---
+            const settingsDoc = db.collection('settings').doc('contactInfo');
+            
+            settingsDoc.onSnapshot(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    const footerLinksContainer = document.getElementById('footer-social-links');
+                    let footerHtml = '';
+                    
+                    if(data.instagram) footerHtml += `<a href="${data.instagram}" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>`;
+                    if(data.facebook) footerHtml += `<a href="${data.facebook}" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>`;
+                    if(data.twitter) footerHtml += `<a href="${data.twitter}" target="_blank" aria-label="Twitter"><i class="fab fa-twitter"></i></a>`;
+                    if(data.email) footerHtml += `<a href="mailto:${data.email}" aria-label="Email"><i class="fas fa-envelope"></i></a>`;
+                    if(data.phone) footerHtml += `<a href="tel:${data.phone}" aria-label="Phone"><i class="fas fa-phone"></i></a>`;
+                    
+                    if(footerHtml) footerLinksContainer.innerHTML = footerHtml;
+                } else {
+                    console.log("No contact settings found in database.");
+                }
+            }, err => console.error("Error loading contact settings: ", err));
+            
+            // --- 3b. Load ALL Gallery Images ---
+            
+            const galleryGrid = document.getElementById('gallery-grid');
+            const galleryLoader = document.getElementById('gallery-loader');
+
+            db.collection('gallery').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                if (snapshot.empty) {
+                    galleryLoader.textContent = 'No images added yet. Check back soon!';
+                    return;
+                }
+
+                // Loader hide karein
+                galleryLoader.style.display = 'none';
+                
+                let html = ''; // Card HTML ko store karne ke liye
+                snapshot.forEach(doc => {
+                    const image = doc.data();
+                    
+                    // Admin panel se fields: title, imageUrl, clickUrl
+                    const title = image.title || 'Gallery Image';
+                    const imageUrl = image.imageUrl;
+                    // Agar clickUrl na ho, toh image ko hi link karein
+                    const clickUrl = image.clickUrl || image.imageUrl; 
+
+                    // Image URL zaroori hai
+                    if (imageUrl) {
+                        html += `
+                            <div class="gallery-item">
+                                <a href="${clickUrl}" target="_blank" rel="noopener noreferrer">
+                                    <img src="${imageUrl}" alt="${title}">
+                                    <p>${title}</p>
+                                </a>
+                            </div>
+                        `;
+                    }
+                });
+
+                // Saare cards ko grid mein daalein
+                galleryGrid.innerHTML = html;
+
+            }, err => {
+                console.error("Error loading gallery: ", err);
+                galleryLoader.textContent = 'Error loading images from the database.';
+            });
+
+        } catch (e) {
+            console.error("Firebase initialization error:", e);
+            document.getElementById('gallery-loader').textContent = 'Error connecting to database.';
+        }
+
+    </script>
+    <!-- === JAVASCRIPT LOGIC END HERE === -->
+</body>
+</html>

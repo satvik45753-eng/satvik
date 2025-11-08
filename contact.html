@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en" class="light-mode"> <!-- Default to light mode -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact - Satvik Kashyap</title>
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase 8.x.x (Legacy) - Works better for local files -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <style>
+        /* --- 1. CSS Reset & Variables --- */
+        :root {
+            /* Light Mode (Default) */
+            --bg-gradient: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
+            --text-primary: #1a1a1a;
+            --text-secondary: #555;
+            --card-bg: #ffffff;
+            --header-bg: rgba(255, 255, 255, 0.85);
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            --icon-color: #444;
+            --input-bg: #f4f4f4;
+            --input-border: #ddd;
+        }
+
+        .dark-mode {
+            /* Dark Mode */
+            --bg-gradient: linear-gradient(120deg, #121212 0%, #1d1d1d 100%);
+            --text-primary: #f5f5f5;
+            --text-secondary: #aaa;
+            --card-bg: #2a2a2a;
+            --header-bg: rgba(26, 26, 26, 0.85);
+            --primary-color: #00aaff;
+            --primary-hover: #0088cc;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            --icon-color: #f5f5f5;
+            --input-bg: #333;
+            --input-border: #444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- 2. Header & Navigation (Copied from index.html) --- */
+        header {
+            background-color: var(--header-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+        }
+        .navbar .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 70px;
+        }
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+        .nav-links {
+            display: flex;
+            list-style: none;
+        }
+        .nav-links li { margin-left: 30px; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-weight: 500;
+            padding: 5px 0;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+        .nav-links a:hover, .nav-links a.active { color: var(--text-primary); }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .nav-right { display: flex; align-items: center; }
+        .theme-switcher {
+            font-size: 1.3rem;
+            cursor: pointer;
+            color: var(--icon-color);
+            margin-left: 20px;
+        }
+        .hamburger {
+            font-size: 1.4rem;
+            cursor: pointer;
+            color: var(--icon-color);
+            display: none; /* Hidden on desktop */
+            margin-left: 15px;
+        }
+
+        /* --- 3. Page Specific: Contact Section --- */
+        .page-header {
+            text-align: center;
+            padding: 60px 20px 40px;
+        }
+        .page-header h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* Contact layout */
+        .contact-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 60px;
+        }
+        
+        /* Contact Info */
+        .contact-info h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+        .contact-info p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+        
+        .contact-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .contact-item i {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            width: 40px;
+            text-align: center;
+        }
+        .contact-item-text {
+            margin-left: 15px;
+        }
+        .contact-item-text h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+        }
+        .contact-item-text a {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .contact-item-text a:hover {
+            color: var(--primary-color);
+        }
+
+        /* Contact Form */
+        .contact-form h2 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
+        }
+        .dark-mode .form-group input:focus,
+        .dark-mode .form-group textarea:focus {
+            box-shadow: 0 0 0 2px rgba(0, 170, 255, 0.2);
+        }
+        
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        
+        .submit-button {
+            display: inline-block;
+            width: 100%;
+            background: var(--primary-color);
+            color: #fff;
+            padding: 14px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .submit-button:hover {
+            background: var(--primary-hover);
+        }
+        .submit-button:disabled {
+            background: var(--text-secondary);
+            cursor: not-allowed;
+        }
+        
+        #form-message {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .success-message { color: green; }
+        .error-message { color: red; }
+
+
+        /* --- 4. Footer (Copied from index.html) --- */
+        footer {
+            background: var(--card-bg);
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px 0;
+            margin-top: 60px;
+            border-top: 1px solid var(--header-bg);
+        }
+        .social-links a {
+            font-size: 1.6rem;
+            color: var(--text-secondary);
+            margin: 0 15px;
+            transition: color 0.3s ease;
+        }
+        .social-links a:hover { color: var(--primary-color); }
+        footer p {
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        /* --- 5. Responsive Design (Mobile) --- */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none; 
+                position: absolute;
+                top: 70px;
+                left: 0;
+                width: 100%;
+                background-color: var(--header-bg);
+                flex-direction: column;
+                text-align: center;
+                padding: 10px 0;
+                box-shadow: 0 10px 10px rgba(0,0,0,0.05);
+                z-index: 999;
+            }
+            .nav-links.active { display: flex; }
+            .nav-links li { margin: 15px 0; }
+            .hamburger { display: block; }
+            
+            .page-header h1 {
+                font-size: 2.2rem;
+            }
+            
+            .contact-layout {
+                grid-template-columns: 1fr; /* Single column on mobile */
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- Header --- -->
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="index.html" class="logo">Satvik.</a>
+                
+                <ul class="nav-links" id="nav-links-menu">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="course.html">Courses</a></li>
+                    <li><a href="gallery.html">Gallery</a></li>
+                    <li><a href="blog.html">Blog</a></li>
+                    <li><a href="contact.html" class="active">Contact</a></li>
+                </ul>
+
+                <div class="nav-right">
+                    <!-- Theme Toggle Button -->
+                    <div class="theme-switcher">
+                        <i class="fas fa-sun" id="theme-toggle"></i>
+                    </div>
+                    <!-- Hamburger Menu Button -->
+                    <div class="hamburger" id="hamburger-menu">
+                        <i class="fas fa-bars"></i>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- --- Main Content --- -->
+    <main>
+        <section class="page-header container">
+            <h1>Get in Touch</h1>
+            <p>Have a question, a project idea, or just want to say hi? Feel free to reach out. I'll get back to you as soon as possible.</p>
+        </section>
+
+        <section class="container">
+            <div class="contact-layout">
+                <!-- Contact Info Side -->
+                <div class="contact-info">
+                    <h2>Contact Information</h2>
+                    <p>You can reach me via email, phone, or find me on social media. All links are loaded dynamically.</p>
+                    
+                    <!-- Dynamic Contact Items -->
+                    <div class="contact-item" id="contact-item-email">
+                        <i class="fas fa-envelope"></i>
+                        <div class="contact-item-text">
+                            <h4>Email</h4>
+                            <a id="contact-link-email" href="mailto:loading@example.com">loading...</a>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item" id="contact-item-phone">
+                        <i class="fas fa-phone"></i>
+                        <div class="contact-item-text">
+                            <h4>Phone</h4>
+                            <a id="contact-link-phone" href="tel:+910000000000">loading...</a>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item" id="contact-item-location">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div class="contact-item-text">
+                            <h4>Location</h4>
+                            <a id="contact-link-location" href="#">loading...</a>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Contact Form Side -->
+                <div class="contact-form">
+                    <h2>Send me a Message</h2>
+                    <form id="contact-form">
+                        <div class="form-group">
+                            <label for="name">Full Name</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="subject">Subject</label>
+                            <input type="text" id="subject" name="subject">
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Your Message</label>
+                            <textarea id="message" name="message" required></textarea>
+                        </div>
+                        <button type="submit" class="submit-button" id="submit-button">
+                            Send Message
+                        </button>
+                        <p id="form-message"></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- --- Footer --- -->
+    <footer>
+        <div class="container">
+            <div class="social-links" id="footer-social-links">
+                <!-- Links will be loaded here by JS -->
+                <a href="#" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="#" target="_blank" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                <a href="#" aria-label="Email"><i class="fas fa-envelope"></i></a>
+                <a href="#" aria-label="Phone"><i class="fas fa-phone"></i></a>
+            </div>
+            <p>&copy; 2025 Satvik Kashyap. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- --- JavaScript --- -->
+    <script>
+        // --- 1. Theme & Nav (Copied from index.html) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const themeToggle = document.getElementById('theme-toggle');
+            const body = document.documentElement;
+            const hamburger = document.getElementById('hamburger-menu');
+            const navLinks = document.getElementById('nav-links-menu');
+
+            // Check for saved theme
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-mode');
+                body.classList.remove('light-mode');
+                themeToggle.classList.replace('fa-sun', 'fa-moon');
+            } else {
+                body.classList.add('light-mode');
+                body.classList.remove('dark-mode');
+                themeToggle.classList.replace('fa-moon', 'fa-sun');
+            }
+
+            // Theme toggle click
+            themeToggle.addEventListener('click', () => {
+                body.classList.toggle('dark-mode');
+                body.classList.toggle('light-mode');
+                if (body.classList.contains('dark-mode')) {
+                    themeToggle.classList.replace('fa-sun', 'fa-moon');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    themeToggle.classList.replace('fa-moon', 'fa-sun');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+
+            // Hamburger menu click
+            hamburger.addEventListener('click', () => {
+                navLinks.classList.toggle('active');
+                const icon = hamburger.querySelector('i');
+                if (navLinks.classList.contains('active')) {
+                    icon.classList.replace('fa-bars', 'fa-times');
+                } else {
+                    icon.classList.replace('fa-times', 'fa-bars');
+                }
+            });
+        });
+
+        // --- 2. Firebase Connection ---
+        
+        // Your provided Firebase config
+        const firebaseConfig = {
+          apiKey: "AIzaSyBDQ-FuK3e3csRZ8V_zkfQ6v5VyMRPbWEs",
+          authDomain: "personal-portfolio-d983c.firebaseapp.com",
+          projectId: "personal-portfolio-d983c",
+          storageBucket: "personal-portfolio-d983c.firebasestorage.app",
+          messagingSenderId: "784624011201",
+          appId: "1:784624011201:web:c1d36eaa340e866a29d140",
+          measurementId: "G-DC08YR5KQQ"
+        };
+
+        // Initialize Firebase using the legacy (v8) SDK
+        try {
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.firestore();
+
+            // --- 3. Contact Form Submission ---
+            const contactForm = document.getElementById('contact-form');
+            const submitButton = document.getElementById('submit-button');
+            const formMessage = document.getElementById('form-message');
+
+            contactForm.addEventListener('submit', async (e) => {
+                e.preventDefault(); // Stop form from reloading page
+                
+                // Disable button
+                submitButton.disabled = true;
+                submitButton.textContent = 'Sending...';
+                formMessage.textContent = '';
+                formMessage.className = '';
+                
+                try {
+                    // Get form data
+                    const name = contactForm.name.value;
+                    const email = contactForm.email.value;
+                    const subject = contactForm.subject.value;
+                    const message = contactForm.message.value;
+
+                    // Save to Firestore 'messages' collection
+                    await db.collection('messages').add({
+                        name: name,
+                        email: email,
+                        subject: subject,
+                        message: message,
+                        read: false, // To check in admin panel
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+
+                    // Success
+                    formMessage.textContent = 'Message sent successfully! Thank you.';
+                    formMessage.classList.add('success-message');
+                    contactForm.reset();
+
+                } catch (err) {
+                    // Error
+                    console.error("Error sending message: ", err);
+                    formMessage.textContent = 'Error sending message. Please try again.';
+                    formMessage.classList.add('error-message');
+                } finally {
+                    // Re-enable button
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Send Message';
+                }
+            });
+            
+            // --- 4. Load Dynamic Contact Info & Footer Links ---
+            const settingsDoc = db.collection('settings').doc('contactInfo');
+            
+            settingsDoc.onSnapshot(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    
+                    // Update Contact Info section
+                    if (data.email) {
+                        document.getElementById('contact-link-email').href = `mailto:${data.email}`;
+                        document.getElementById('contact-link-email').textContent = data.email;
+                    }
+                    if (data.phone) {
+                        document.getElementById('contact-link-phone').href = `tel:${data.phone}`;
+                        document.getElementById('contact-link-phone').textContent = data.phone;
+                    }
+                    if (data.location) {
+                        document.getElementById('contact-link-location').href = '#'; // No link for location
+                        document.getElementById('contact-link-location').textContent = data.location;
+                    } else {
+                         document.getElementById('contact-item-location').style.display = 'none';
+                    }
+
+                    // Update Footer Social Links
+                    const footerLinksContainer = document.getElementById('footer-social-links');
+                    let footerHtml = '';
+                    
+                    if(data.instagram) footerHtml += `<a href="${data.instagram}" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>`;
+                    if(data.facebook) footerHtml += `<a href="${data.facebook}" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>`;
+                    if(data.twitter) footerHtml += `<a href="${data.twitter}" target="_blank" aria-label="Twitter"><i class="fab fa-twitter"></i></a>`;
+                    if(data.email) footerHtml += `<a href="mailto:${data.email}" aria-label="Email"><i class="fas fa-envelope"></i></a>`;
+                    if(data.phone) footerHtml += `<a href="tel:${data.phone}" aria-label="Phone"><i class="fas fa-phone"></i></a>`;
+                    
+                    if(footerHtml) footerLinksContainer.innerHTML = footerHtml;
+
+                } else {
+                    console.log("No contact settings found in database.");
+                    // Hide loading text if no data
+                    document.getElementById('contact-link-email').textContent = 'Not available';
+                    document.getElementById('contact-link-phone').textContent = 'Not available';
+                    document.getElementById('contact-item-location').style.display = 'none';
+                }
+            }, err => {
+                console.error("Error loading contact settings: ", err);
+            });
+
+
+        } catch (e) {
+            console.error("Firebase initialization error:", e);
+            document.getElementById('form-message').textContent = 'Error connecting to the database.';
+            document.getElementById('form-message').classList.add('error-message');
+        }
+
+    </script>
+
+</body>
+</html>
+

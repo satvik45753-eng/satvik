@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en" class="light-mode">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio - Admin Panel</title>
+    <!-- Font Awesome (Icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase 8.x.x (Legacy/CDN) - Local file compatibility ke liye -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <style>
+        /* --- Basic Setup --- */
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --danger-color: #dc3545;
+            --danger-hover: #a71d2a;
+            --bg-light: #f8f9fa;
+            --bg-dark: #1a1a1a;
+            --text-light: #212529;
+            --text-dark: #f8f9fa;
+            --border-color-light: #dee2e6;
+            --border-color-dark: #444;
+            --card-bg-light: #ffffff;
+            --card-bg-dark: #2a2a2a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark-mode {
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        /* --- Login Screen --- */
+        #login-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        body.dark-mode #login-container {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+        }
+        #login-box {
+            background: var(--card-bg-light);
+            padding: 2.5rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        body.dark-mode #login-box {
+            background: var(--card-bg-dark);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        #login-box h1 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+        #login-box p {
+            margin-bottom: 1.5rem;
+            color: var(--text-light);
+        }
+        body.dark-mode #login-box p { color: var(--text-dark); }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color-light);
+            background: var(--bg-light);
+            color: var(--text-light);
+            box-sizing: border-box; /* Width calculation ke liye */
+        }
+        body.dark-mode .form-control {
+            border: 1px solid var(--border-color-dark);
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: var(--danger-hover);
+        }
+
+        /* --- Admin Panel Layout --- */
+        #admin-panel {
+            display: none; /* Login ke baad JS se 'flex' hoga */
+            width: 100%;
+            height: 100vh;
+        }
+        
+        #sidebar {
+            width: 250px;
+            background: var(--card-bg-light);
+            border-right: 1px solid var(--border-color-light);
+            display: flex;
+            flex-direction: column;
+            padding: 1.5rem 0;
+            transition: all 0.3s ease;
+            flex-shrink: 0; /* Sidebar ko shrink hone se roke */
+        }
+        body.dark-mode #sidebar {
+            background: var(--card-bg-dark);
+            border-right: 1px solid var(--border-color-dark);
+        }
+        
+        #sidebar-header {
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-bottom: 1px solid var(--border-color-light);
+        }
+        body.dark-mode #sidebar-header {
+            border-bottom: 1px solid var(--border-color-dark);
+        }
+        #sidebar-header h2 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+        #sidebar-header p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #6c757d;
+            word-break: break-all; /* Lambe email ke liye */
+        }
+        
+        #sidebar-nav {
+            flex-grow: 1;
+            list-style: none;
+            padding: 1.5rem 0;
+            margin: 0;
+        }
+        #sidebar-nav li {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #6c757d;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            border-left: 4px solid transparent;
+        }
+        #sidebar-nav li i {
+            margin-right: 0.75rem;
+            width: 20px;
+            text-align: center;
+        }
+        #sidebar-nav li:hover {
+            background: var(--bg-light);
+        }
+        body.dark-mode #sidebar-nav li:hover {
+            background: var(--bg-dark);
+        }
+        #sidebar-nav li.active {
+            color: var(--primary-color);
+            border-left-color: var(--primary-color);
+            background: var(--bg-light);
+        }
+        body.dark-mode #sidebar-nav li.active {
+            background: var(--bg-dark);
+        }
+        
+        #sidebar-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color-light);
+        }
+        body.dark-mode #sidebar-footer {
+            border-top: 1px solid var(--border-color-dark);
+        }
+        #logout-btn {
+            width: 100%;
+        }
+        
+        #main-content {
+            flex-grow: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            height: 100vh;
+            box-sizing: border-box; /* Padding include karne ke liye */
+        }
+        
+        .page-content {
+            display: none; /* Sabhi pages default hidden */
+        }
+        .page-content.active {
+            display: block; /* Active page dikhaye */
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        /* --- General Styling --- */
+        .card {
+            background: var(--card-bg-light);
+            border-radius: 12px;
+            border: 1px solid var(--border-color-light);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+        }
+        body.dark-mode .card {
+            background: var(--card-bg-dark);
+            border: 1px solid var(--border-color-dark);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        table th, table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color-light);
+            text-align: left;
+            vertical-align: middle;
+            word-break: break-word; /* Lambe text ke liye */
+        }
+        body.dark-mode table th, body.dark-mode table td {
+            border-bottom: 1px solid var(--border-color-dark);
+        }
+        table th {
+            font-weight: 600;
+        }
+        table img {
+            width: 100px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+        table .action-btn {
+            font-size: 0.9rem;
+            padding: 0.3rem 0.6rem;
+            width: auto; /* Button ko full-width na karein */
+        }
+        
+        /* Dashboard Message List */
+        .message-item {
+            border-bottom: 1px solid var(--border-color-light);
+            padding: 1rem 0;
+        }
+        body.dark-mode .message-item {
+            border-bottom: 1px solid var(--border-color-dark);
+        }
+        .message-item:last-child { border-bottom: none; }
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        .message-header span {
+            word-break: break-all;
+        }
+        .message-header button {
+            width: auto; /* Delete button ko auto-width dein */
+            flex-shrink: 0;
+            margin-left: 1rem;
+        }
+        .message-body {
+            color: #6c757d;
+            word-break: break-word;
+        }
+
+        /* Toast Notification */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #333;
+            color: #fff;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1001;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
+            transform: translateY(20px);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        #toast.success { background-color: #28a745; }
+        #toast.error { background-color: var(--danger-color); }
+
+    </style>
+</head>
+<body class="light-mode"> <!-- Default to light mode -->
+
+    <!-- --- 1. Login Screen --- -->
+    <div id="login-container">
+        <div id="login-box">
+            <h1>Admin Login</h1>
+            <p>Please enter your credentials to access the panel.</p>
+            <form id="auth-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- --- 2. Admin Panel (Hidden by default) --- -->
+    <div id="admin-panel">
+        
+        <!-- Sidebar -->
+        <nav id="sidebar">
+            <div id="sidebar-header">
+                <h2>Admin Panel</h2>
+                <p id="admin-email">Loading...</p>
+            </div>
+            
+            <ul id="sidebar-nav">
+                <li class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </li>
+                <li class="nav-item" data-page="courses">
+                    <i class="fas fa-graduation-cap"></i> Manage Courses
+                </li>
+                <li class="nav-item" data-page="gallery">
+                    <i class="fas fa-images"></i> Manage Gallery
+                </li>
+                <li class="nav-item" data-page="blog">
+                    <i class="fas fa-pencil-alt"></i> Manage Blog
+                </li>
+                 <li class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i> Website Settings
+                </li>
+            </ul>
+            
+            <div id="sidebar-footer">
+                <button id="logout-btn" class="btn btn-danger">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </nav>
+        
+        <!-- Main Content Area -->
+        <main id="main-content">
+            
+            <!-- Page: Dashboard (Messages) -->
+            <div id="dashboard" class="page-content active">
+                <div class="page-header">
+                    <h1>Dashboard</h1>
+                    <span>Welcome to your admin panel!</span>
+                </div>
+                
+                <div class="card">
+                    <h3>Recent Messages</h3>
+                    <div id="message-list">
+                        <!-- Messages yahaan load honge -->
+                        <p id="no-messages">No messages received yet.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Page: Manage Courses -->
+            <div id="courses" class="page-content">
+                <div class="page-header"><h1>Manage Courses</h1></div>
+                
+                <div class="card">
+                    <h3>Add New Course</h3>
+                    <form id="course-form">
+                        <div class="form-group">
+                            <label for="course-title">Course Title</label>
+                            <input type="text" id="course-title" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="course-desc">Description</label>
+                            <input type="text" id="course-desc" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="course-link">Certificate Link (Optional)</label>
+                            <input type="url" id="course-link" class="form-control">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Course</button>
+                    </form>
+                </div>
+                
+                <div class="card">
+                    <h3>Existing Courses</h3>
+                    <table id="course-table">
+                        <thead>
+                            <tr><th>Title</th><th>Description</th><th>Link</th><th>Action</th></tr>
+                        </thead>
+                        <tbody><!-- Data yahaan load hoga --></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Page: Manage Gallery -->
+            <div id="gallery" class="page-content">
+                <div class="page-header"><h1>Manage Gallery</h1></div>
+                
+                <div class="card">
+                    <h3>Add New Image</h3>
+                    <form id="gallery-form">
+                        <div class="form-group">
+                            <label for="gallery-title">Image Title / Description</label>
+                            <input type="text" id="gallery-title" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="gallery-url">Image URL</label>
+                            <input type="url" id="gallery-url" class="form-control" placeholder="e.g., https://i.ibb.co/..." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="gallery-link">Link URL (when image is clicked)</label>
+                            <input type="url" id="gallery-link" class="form-control" placeholder="e.g., https://imgbb.com/..." required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Image</button>
+                    </form>
+                </div>
+                
+                <div class="card">
+                    <h3>Existing Images</h3>
+                    <table id="gallery-table">
+                        <thead>
+                            <tr><th>Preview</th><th>Title</th><th>Image URL</th><th>Action</th></tr>
+                        </thead>
+                        <tbody><!-- Data yahaan load hoga --></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Page: Manage Blog -->
+            <div id="blog" class="page-content">
+                <div class="page-header"><h1>Manage Blog</h1></div>
+                 <div class="card">
+                    <h3>Add New Blog Post</h3>
+                    <form id="blog-form">
+                        <div class="form-group">
+                            <label for="blog-title">Post Title</label>
+                            <input type="text" id="blog-title" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="blog-snippet">Short Snippet (1-2 lines)</label>
+                            <input type="text" id="blog-snippet" class="form-control" required>
+                        </div>
+                         <div class="form-group">
+                            <label for="blog-link">Full Post Link (e.g., Medium, or a page)</label>
+                            <input type="url" id="blog-link" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Post</button>
+                    </form>
+                </div>
+                 <div class="card">
+                    <h3>Existing Posts</h3>
+                    <table id="blog-table">
+                        <thead>
+                            <tr><th>Title</th><th>Snippet</th><th>Link</th><th>Action</th></tr>
+                        </thead>
+                        <tbody><!-- Data yahaan load hoga --></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Page: Website Settings -->
+            <div id="settings" class="page-content">
+                <div class="page-header"><h1>Website Settings</h1></div>
+                <div class="card">
+                    <h3>Manage Contact & Social Links</h3>
+                    <p>This information will be shown on your contact page and in the website footer.</p>
+                    <form id="settings-form">
+                        <div class="form-group">
+                            <label for="setting-email">Contact Email</label>
+                            <input type="email" id="setting-email" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-phone">Contact Phone</label>
+                            <input type="tel" id="setting-phone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-location">Location (e.g., New Delhi, India)</label>
+                            <input type="text" id="setting-location" class="form-control">
+                        </div>
+                        <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border-color-light);">
+                        <body.dark-mode hr { border-top-color: var(--border-color-dark); }
+                        
+                        <div class="form-group">
+                            <label for="setting-instagram">Instagram URL</label>
+                            <input type="url" id="setting-instagram" class="form-control" placeholder="https://instagram.com/your_username">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-facebook">Facebook URL</label>
+                            <input type="url" id="setting-facebook" class="form-control" placeholder="https://facebook.com/your_username">
+                        </div>
+                        <div class="form-group">
+                            <label for="setting-twitter">Twitter URL</label>
+                            <input type="url" id="setting-twitter" class="form-control" placeholder="https://twitter.com/your_username">
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">Save Settings</button>
+                    </form>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- --- JavaScript --- -->
+    <script>
+        // Aapka Firebase config object
+        const firebaseConfig = {
+          apiKey: "AIzaSyBDQ-FuK3e3csRZ8V_zkfQ6v5VyMRPbWEs",
+          authDomain: "personal-portfolio-d983c.firebaseapp.com",
+          projectId: "personal-portfolio-d983c",
+          storageBucket: "personal-portfolio-d983c.firebasestorage.app",
+          messagingSenderId: "784624011201",
+          appId: "1:784624011201:web:c1d36eaa340e866a29d140",
+          measurementId: "G-DC08YR5KQQ"
+        };
+        
+        let db; // Global scope mein db define karein
+        let auth; // Global scope mein auth define karein
+
+        try {
+            // Firebase Initialize karein
+            firebase.initializeApp(firebaseConfig);
+            
+            // Firebase services
+            auth = firebase.auth();
+            db = firebase.firestore(); // Global db ko assign karein
+
+        } catch (e) {
+            console.error("Firebase Initialization Error:", e);
+            alert("Could not connect to Firebase. Please check console.");
+        }
+
+        // --- YEH FIX HAI ---
+        // Poore code ko DOMContentLoaded mein wrap karein
+        // Taaki script HTML load hone ke baad chale
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- Global Elements ---
+            const loginContainer = document.getElementById('login-container');
+            const adminPanel = document.getElementById('admin-panel');
+            const authForm = document.getElementById('auth-form');
+            const logoutBtn = document.getElementById('logout-btn');
+            const navItems = document.querySelectorAll('.nav-item');
+            const pages = document.querySelectorAll('.page-content');
+            const toast = document.getElementById('toast');
+
+            // --- Toast Notification Function ---
+            function showToast(message, type = 'success') {
+                toast.textContent = message;
+                toast.className = type; // 'success' ya 'error'
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            // --- 1. Authentication ---
+            
+            // Auth State Check karein
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    // User logged in hai
+                    loginContainer.style.display = 'none';
+                    adminPanel.style.display = 'flex'; // Admin panel dikhaye
+                    document.getElementById('admin-email').textContent = user.email;
+                    
+                    // Sabhi data load karein
+                    loadMessages();
+                    loadCourses();
+                    loadGallery();
+                    loadBlog();
+                    loadSettings(); // Settings load karein
+                    
+                } else {
+                    // User logged out hai
+                    loginContainer.style.display = 'flex'; // Login dikhaye
+                    adminPanel.style.display = 'none';
+                }
+            });
+
+            // Login
+            // Ab yeh 'authForm' ke null na hone par hi chalega
+            if (authForm) {
+                authForm.addEventListener('submit', (e) => {
+                    e.preventDefault(); // YEH LINE AB KAAM KAREGI (Page refresh roke)
+                    const email = authForm.email.value;
+                    const password = authForm.password.value;
+                    
+                    auth.signInWithEmailAndPassword(email, password)
+                        .then(userCredential => {
+                            showToast('Login Successful!');
+                        })
+                        .catch(err => {
+                            showToast(`Login Failed: ${err.message}`, 'error');
+                        });
+                });
+            } else {
+                console.error("Login form (auth-form) nahi mila!");
+            }
+
+
+            // Logout
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    auth.signOut().then(() => {
+                        showToast('Logged out successfully.');
+                    });
+                });
+            }
+            
+            // --- 2. Page Navigation ---
+            const sidebarNav = document.getElementById('sidebar-nav');
+            if (sidebarNav) {
+                sidebarNav.addEventListener('click', (e) => {
+                    const targetItem = e.target.closest('.nav-item');
+                    if (!targetItem) return;
+
+                    const pageId = targetItem.dataset.page;
+                    
+                    // Nav par active class toggle karein
+                    navItems.forEach(item => item.classList.remove('active'));
+                    targetItem.classList.add('active');
+                    
+                    // Active page toggle karein
+                    pages.forEach(page => {
+                        if (page.id === pageId) {
+                            page.classList.add('active');
+                        } else {
+                            page.classList.remove('active');
+                        }
+                    });
+                });
+            }
+
+            // --- 3. CRUD Functions ---
+            
+            // Document delete karne ke liye Helper function
+            window.deleteDoc = function(collectionName, docId) {
+                if (confirm('Are you sure you want to delete this item?')) {
+                    db.collection(collectionName).doc(docId).delete()
+                        .then(() => showToast('Item deleted successfully!'))
+                        .catch(err => showToast(`Error deleting: ${err.message}`, 'error'));
+                }
+            }
+            
+            // --- 3a. Courses ---
+            const courseForm = document.getElementById('course-form');
+            const courseTable = document.getElementById('course-table').getElementsByTagName('tbody')[0];
+            
+            if (courseForm) {
+                courseForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    db.collection('courses').add({
+                        title: courseForm['course-title'].value,
+                        description: courseForm['course-desc'].value,
+                        link: courseForm['course-link'].value,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp() // Timestamp
+                    })
+                    .then(() => {
+                        showToast('Course added successfully!');
+                        courseForm.reset();
+                    })
+                    .catch(err => showToast(`Error: ${err.message}`, 'error'));
+                });
+            }
+
+            function loadCourses() {
+                db.collection('courses').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                    courseTable.innerHTML = ''; // Table saaf karein
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const row = courseTable.insertRow();
+                        row.innerHTML = `
+                            <td>${data.title}</td>
+                            <td>${data.description}</td>
+                            <td><a href="${data.link || '#'}" target="_blank">Link</a></td>
+                            <td><button class="btn btn-danger action-btn" onclick="deleteDoc('courses', '${doc.id}')">Delete</button></td>
+                        `;
+                    });
+                }, err => console.error("Error loading courses: ", err));
+            }
+            
+            // --- 3b. Gallery ---
+            const galleryForm = document.getElementById('gallery-form');
+            const galleryTable = document.getElementById('gallery-table').getElementsByTagName('tbody')[0];
+            
+            if (galleryForm) {
+                galleryForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    db.collection('gallery').add({
+                        title: galleryForm['gallery-title'].value,
+                        imageUrl: galleryForm['gallery-url'].value,
+                        clickUrl: galleryForm['gallery-link'].value, // 'linkUrl' se 'clickUrl' (database se match)
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp() // Timestamp
+                    })
+                    .then(() => {
+                        showToast('Image added successfully!');
+                        galleryForm.reset();
+                    })
+                    .catch(err => showToast(`Error: ${err.message}`, 'error'));
+                });
+            }
+            
+            function loadGallery() {
+                db.collection('gallery').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                    galleryTable.innerHTML = ''; // Table saaf karein
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const row = galleryTable.insertRow();
+                        row.innerHTML = `
+                            <td><img src="${data.imageUrl}" alt="${data.title}"></td>
+                            <td>${data.title}</td>
+                            <td>${data.imageUrl}</td>
+                            <td><button class="btn btn-danger action-btn" onclick="deleteDoc('gallery', '${doc.id}')">Delete</button></td>
+                        `;
+                    });
+                }, err => console.error("Error loading gallery: ", err));
+            }
+            
+            // --- 3c. Blog ---
+            const blogForm = document.getElementById('blog-form');
+            const blogTable = document.getElementById('blog-table').getElementsByTagName('tbody')[0];
+            
+            if (blogForm) {
+                blogForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    db.collection('blog').add({
+                        title: blogForm['blog-title'].value,
+                        snippet: blogForm['blog-snippet'].value,
+                        link: blogForm['blog-link'].value,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp() // Timestamp
+                    })
+                    .then(() => {
+                        showToast('Blog post added successfully!');
+                        blogForm.reset();
+                    })
+                    .catch(err => showToast(`Error: ${err.message}`, 'error'));
+                });
+            }
+            
+            function loadBlog() {
+                db.collection('blog').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                    blogTable.innerHTML = ''; // Table saaf karein
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const row = blogTable.insertRow();
+                        row.innerHTML = `
+                            <td>${data.title}</td>
+                            <td>${data.snippet}</td>
+                            <td><a href="${data.link}" target="_blank">Link</a></td>
+                            <td><button class="btn btn-danger action-btn" onclick="deleteDoc('blog', '${doc.id}')">Delete</button></td>
+                        `;
+                    });
+                }, err => console.error("Error loading blog: ", err));
+            }
+            
+            // --- 3d. Messages (Dashboard) ---
+            const messageList = document.getElementById('message-list');
+            const noMessages = document.getElementById('no-messages');
+
+            function loadMessages() {
+                db.collection('messages').orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                    if (snapshot.empty) {
+                        noMessages.style.display = 'block';
+                        messageList.innerHTML = ''; // List saaf karein
+                        return;
+                    }
+                    noMessages.style.display = 'none';
+                    messageList.innerHTML = ''; // List saaf karein
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        const item = document.createElement('div');
+                        item.className = 'message-item';
+                        item.innerHTML = `
+                            <div class="message-header">
+                                <span>From: ${data.name} (${data.email})</span>
+                                <button class="btn btn-danger action-btn" onclick="deleteDoc('messages', '${doc.id}')">Delete</button>
+                            </div>
+                            <div class="message-body">${data.message}</div>
+                        `;
+                        messageList.appendChild(item);
+                    });
+                }, err => console.error("Error loading messages: ", err));
+            }
+
+            // --- 3e. Website Settings ---
+            const settingsForm = document.getElementById('settings-form');
+            // 'settings' collection ke andar 'contactInfo' document ko target karein
+            const settingsDocRef = db.collection('settings').doc('contactInfo');
+
+            // Maujooda settings ko form mein load karein
+            function loadSettings() {
+                settingsDocRef.get().then(doc => {
+                    if (doc.exists) {
+                        // Agar document hai, toh form bharein
+                        const data = doc.data();
+                        settingsForm['setting-email'].value = data.email || '';
+                        settingsForm['setting-phone'].value = data.phone || '';
+                        settingsForm['setting-location'].value = data.location || '';
+                        settingsForm['setting-instagram'].value = data.instagram || '';
+                        settingsForm['setting-facebook'].value = data.facebook || '';
+                        settingsForm['setting-twitter'].value = data.twitter || '';
+                    } else {
+                        // Document nahi mila
+                        console.warn("No 'contactInfo' document found. Form will be empty.");
+                    }
+                }).catch(err => {
+                    console.error("Error loading settings: ", err);
+                    showToast(`Error loading settings: ${err.message}`, 'error');
+                });
+            }
+
+            // Settings save karein
+            if (settingsForm) {
+                settingsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const settingsData = {
+                        email: settingsForm['setting-email'].value,
+                        phone: settingsForm['setting-phone'].value,
+                        location: settingsForm['setting-location'].value,
+                        instagram: settingsForm['setting-instagram'].value,
+                        facebook: settingsForm['setting-facebook'].value,
+                        twitter: settingsForm['setting-twitter'].value
+                    };
+                    
+                    // .set() with { merge: true } ka istemaal karein
+                    // Yeh document ko CREATE karega agar woh nahi hai,
+                    // ya UPDATE karega agar woh pehle se hai.
+                    settingsDocRef.set(settingsData, { merge: true })
+                        .then(() => {
+                            showToast('Settings saved successfully!');
+                        })
+                        .catch(err => {
+                            console.error("ERROR SAVING SETTINGS: ", err);
+                            showToast(`Error: ${err.message}`, 'error');
+                        });
+                });
+            }
+        
+        }); // --- DOMContentLoaded event listener yahaan band hota hai ---
+
+    </script>
+</body>
+</html>
